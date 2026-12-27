@@ -35,21 +35,33 @@ def _coerce_decisions(value: object) -> list[HumanDecision]:
     return out
 
 
+def _find_object(text: str) -> dict:
+    # A model may put a sentence before its JSON, with or without a fence. Text that already
+    # starts with the object goes first: a spec can contain a fenced example of its own.
+    candidates = [text] if text.startswith("{") else []
+    if fenced := _FENCED_JSON.search(text):
+        candidates.append(fenced.group(1).strip())
+    if "{" in text:
+        candidates.append(text[text.index("{") :])
+    if not candidates:
+        raise ValueError("Provider response must be a JSON object")
+    error: json.JSONDecodeError | None = None
+    for candidate in candidates:
+        try:
+            obj = json.loads(candidate)
+        except json.JSONDecodeError as exc:
+            error = error or exc
+            continue
+        if not isinstance(obj, dict):
+            raise ValueError("Provider response must be a JSON object")
+        return obj
+    raise ValueError("Provider response is not valid JSON") from error
+
+
 def decode_generator_output(
     raw: str, model_provider: str, model: str, usage: TokenUsage | None = None
 ) -> SpecGenerationOutput:
-    text = raw.strip()
-
-    fenced = _FENCED_JSON.search(text)
-    candidate = fenced.group(1).strip() if fenced else (text if text.startswith("{") else None)
-    if candidate is None:
-        raise ValueError("Provider response must be a JSON object")
-    try:
-        obj = json.loads(candidate)
-    except json.JSONDecodeError as exc:
-        raise ValueError("Provider response is not valid JSON") from exc
-    if not isinstance(obj, dict):
-        raise ValueError("Provider response must be a JSON object")
+    obj = _find_object(raw.strip())
     decisions = _coerce_decisions(obj.get("needsDecision"))
     if decisions:
         return SpecGenerationOutput(spec_body="", model_provider=model_provider, model=model, human_decisions=decisions, usage=usage)
