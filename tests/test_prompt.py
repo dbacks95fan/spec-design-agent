@@ -38,3 +38,5 @@ def test_prompt_carries_repo_facts_and_needs_decision_hatch():
     assert "use Python" in user
     assert ".py=12" in user
     assert '"needsDecision"' in user
+    assert "return this JSON object instead" in user
+    assert "fenced" not in user

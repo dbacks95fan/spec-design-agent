@@ -109,10 +109,8 @@ def build_spec_prompt(data: SpecPromptInput) -> tuple[str, str]:
             "Every functional requirement must have at least one observable acceptance criterion.",
             "The 'Traceability to frozen intent' section must map each acceptance criterion in the intent to a requirement here.",
             "",
-            "If a material decision prevents you from specifying responsibly, return ONLY a fenced json block:",
-            "```json",
+            "If a material decision prevents you from specifying responsibly, return this JSON object instead:",
             '{"needsDecision":[{"question":"...","impact":"...","options":["..."],"minimumAuthority":"..."}]}',
-            "```",
         ]
     )
     return SYSTEM_RULES, user
